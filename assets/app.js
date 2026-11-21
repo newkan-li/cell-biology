@@ -917,14 +917,17 @@
             }
             if (finalText) spoken += finalText;
             ta.value = (base ? base + " " : "") + spoken + (interim ? interim : "");
+            saveText(cid, q.id, ta.value);
             ta.dispatchEvent(new Event("input", { bubbles: true }));
           };
           rec.onerror = function (ev) {
+            saveText(cid, q.id, ta.value);
             vstat.textContent = ev.error === "not-allowed" ? "麦克风权限被拒绝" : "没有识别到清晰语音，请重试";
           };
           rec.onend = function () {
             listening = false; voiceBtn.classList.remove("on"); voiceBtn.textContent = "🎙 语音输入";
-            if (String(ta.value || "").trim()) { vstat.textContent = "语音已转成文字"; render(); }
+            saveText(cid, q.id, ta.value);
+            if (String(ta.value || "").trim()) { vstat.textContent = "语音已转成文字并保存"; render(); }
             else vstat.textContent = "未识别到内容";
           };
           rec.start();
