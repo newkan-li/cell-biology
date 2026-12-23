@@ -11,13 +11,16 @@
   function dayOf(ts) { var d = new Date(ts || Date.now()); function p(n) { return n < 10 ? "0" + n : "" + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
   function readLog() { try { return JSON.parse(localStorage.getItem(LOGKEY) || "{}") || {}; } catch (e) { return {}; } }
   function writeLog(o) { try { origSet.call(localStorage, LOGKEY, JSON.stringify(o)); } catch (e) { } }
-  function isNoise(k) { return /(^__)|(hw|hand|image|img|fcans|text|autosave|backup|theme|auth|login|token|session|user|visitor|password|pref|setting|ui|font|zoom|manifest)/i.test(k); }
+  function isNoise(k) { return /(^__)|(hw|hand|image|img|text|autobak|autosave|backup|theme|auth|login|token|session|user|visitor|password|pref|setting|ui|font|zoom|manifest|sidebar|streak|kpstats|srs|wrong|seen|tasks|plan|remind|passed|exambest)/i.test(k); }
+  function isAnswerKey(k) { return /^cellbio_(mcq|judge|fill|self|cp|fcans)(:|$)/i.test(String(k)); }
   function kindOf(k) {
     var s = String(k).toLowerCase();
     if (/mcq/.test(s)) return "选择题";
     if (/judge/.test(s)) return "判断题";
     if (/fill/.test(s)) return "填空题";
     if (/self/.test(s)) return "自评题";
+    if (/^cellbio_cp:/.test(s)) return "本页自测";
+    if (/^cellbio_fcans$/.test(s)) return "抽认卡";
     if (/\/ck|_ck|ck:/.test(s)) return "本页自测";
     if (/seen/.test(s)) return "阅读标记";
     if (/wrong/.test(s)) return "错题本";
@@ -88,7 +91,7 @@
     var oldRaw = null; try { oldRaw = this.getItem(k); } catch (e) { }
     origSet.call(this, k, v);
     try {
-      if (k === LOGKEY || isNoise(k) || String(k).indexOf("__") === 0) return;
+      if (k === LOGKEY || !isAnswerKey(k) || isNoise(k) || String(k).indexOf("__") === 0) return;
       var log = readLog(), d = today();
       if (!log[d]) log[d] = {};
       if (!log[d][k]) log[d][k] = { n: 0, last: 0, details: [] };
@@ -104,7 +107,7 @@
   function reportData() {
     var rawDay = readLog()[today()] || {};
     var day = {};
-    Object.keys(rawDay).forEach(function (k) { if (!isNoise(k)) day[k] = rawDay[k]; });
+    Object.keys(rawDay).forEach(function (k) { if (isAnswerKey(k) && !isNoise(k)) day[k] = rawDay[k]; });
     var grouped = {}, rows = [], total = 0, details = [], qm = qMap();
     Object.keys(day).forEach(function (k) {
       var lab = labelOf(k), n = day[k].n || 0;
@@ -127,9 +130,10 @@
       });
     });
     details.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    var uniq = {}, uq = 0; details.forEach(function (x) { var uk = (x.qid || (x.chapter + "|" + x.module + "|" + x.value)); if (!uniq[uk]) { uniq[uk] = 1; uq++; } });
     Object.keys(grouped).forEach(function (k) { rows.push(grouped[k]); });
     rows.sort(function (a, b) { return b.count - a.count; });
-    return { subject: SUBJECT, date: today(), site: document.title || location.hostname, url: location.href, totals: { events: total, rows: rows.length, details: details.length }, modules: rows, details: details, records: day, generatedAt: new Date().toISOString() };
+    return { subject: SUBJECT, date: today(), site: document.title || location.hostname, url: location.href, totals: { events: total, questions: uq, rows: rows.length, details: details.length }, modules: rows, details: details, records: day, generatedAt: new Date().toISOString() };
   }
   function detailLine(d) {
     var chapter = d.chapter ? "[" + d.chapter + "] " : "";
@@ -141,8 +145,8 @@
     return "- " + chapter + (d.module || "") + " · " + kind + no + qid + text + val;
   }
   function reportText(d) {
-    var L = ["科目：" + (d.subject || SUBJECT), d.site, "日期：" + d.date, "", "今日记录次数合计：" + d.totals.events];
-    if (!d.modules.length) { L.push("今日暂无做题/学习记录。"); return L.join("\n"); }
+    var L = ["科目：" + (d.subject || SUBJECT), d.site, "日期：" + d.date, "", "今日答题记录（仅统计实际作答，不含任务/错题本/间隔复习/备份等系统写入）", "作答次数合计：" + d.totals.events + "（去重题目：" + (d.totals.questions || 0) + " 题）"];
+    if (!d.modules.length) { L.push("今日暂无答题记录。"); return L.join("\n"); }
     L.push("模块统计：");
     d.modules.forEach(function (r) { L.push("- " + r.label + "：" + r.count + " 次"); });
     if (d.details && d.details.length) {
