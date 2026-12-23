@@ -3,6 +3,7 @@
   if (window.__EML_REPORT_LOADED__) return;
   window.__EML_REPORT_LOADED__ = true;
   var LOGKEY = "__study_eml_log_v1";
+  var RETENTION_DAYS = 14;
   var SUBJECT = "细胞生物学";
   var RECIPIENTS = "1719215144@qq.com,lyhkarlisgodaurora@outlook.com";
   var origSet = Storage.prototype.setItem;
@@ -10,7 +11,20 @@
   function today() { var d = new Date(); function p(n) { return n < 10 ? "0" + n : "" + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
   function dayOf(ts) { var d = new Date(ts || Date.now()); function p(n) { return n < 10 ? "0" + n : "" + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
   function readLog() { try { return JSON.parse(localStorage.getItem(LOGKEY) || "{}") || {}; } catch (e) { return {}; } }
-  function writeLog(o) { try { origSet.call(localStorage, LOGKEY, JSON.stringify(o)); } catch (e) { } }
+  function pruneLog(log) {
+    try {
+      var now = new Date(); now.setHours(0, 0, 0, 0);
+      var cutoff = new Date(now.getTime()); cutoff.setDate(cutoff.getDate() - (RETENTION_DAYS - 1));
+      Object.keys(log || {}).forEach(function (k) {
+        var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(k);
+        if (!m) return;
+        var dt = new Date(+m[1], +m[2] - 1, +m[3]);
+        if (dt.getTime() < cutoff.getTime()) delete log[k];
+      });
+    } catch (e) { }
+    return log;
+  }
+  function writeLog(o) { try { pruneLog(o); origSet.call(localStorage, LOGKEY, JSON.stringify(o)); } catch (e) { } }
   function isNoise(k) { return /(^__)|(hw|hand|image|img|text|autobak|autosave|backup|theme|auth|login|token|session|user|visitor|password|pref|setting|ui|font|zoom|manifest|sidebar|streak|kpstats|srs|wrong|seen|tasks|plan|remind|passed|exambest)/i.test(k); }
   function isAnswerKey(k) { return /^cellbio_(mcq|judge|fill|self|cp|fcans)(:|$)/i.test(String(k)); }
   function kindOf(k) {
@@ -105,7 +119,7 @@
   };
 
   function reportData() {
-    var rawDay = readLog()[today()] || {};
+    var rawLog = pruneLog(readLog()); var rawDay = rawLog[today()] || {};
     var day = {};
     Object.keys(rawDay).forEach(function (k) { if (isAnswerKey(k) && !isNoise(k)) day[k] = rawDay[k]; });
     var grouped = {}, rows = [], total = 0, details = [], qm = qMap();
@@ -217,7 +231,7 @@
     box.appendChild(b); box.appendChild(j); document.body.appendChild(box);
     var top = document.createElement("div"); top.id = "emlReportTop";
     top.style.cssText = "margin:10px 0;padding:10px 12px;border:1px solid #cfe0f0;border-radius:10px;background:#f4f9ff;display:flex;align-items:center;gap:8px;flex-wrap:wrap";
-    top.innerHTML = '<b style="color:#1f5c8b">📨 ' + SUBJECT + ' 学习报告：</b><span style="font-size:13px;color:#456">生成当天统计图表、详细题目记录 JSON 和 .eml 邮件草稿；打开后如为只读，请用“编辑为新邮件”后再发送。</span>';
+    top.innerHTML = '<b style="color:#1f5c8b">📨 ' + SUBJECT + ' 学习报告：</b><span style="font-size:13px;color:#456">生成当天统计图表、详细题目记录 JSON 和 .eml 邮件草稿（本地保留最近14天）；打开后如为只读，请用“编辑为新邮件”后再发送。</span>';
     var tb = document.createElement("button"); tb.textContent = "生成 .eml 邮件草稿"; tb.style.cssText = "margin-left:auto;background:#1f5c8b;color:#fff;border:0;border-radius:16px;padding:6px 12px;font-size:13px;cursor:pointer"; tb.onclick = makeEML;
     var tj = document.createElement("button"); tj.textContent = "下载 JSON"; tj.style.cssText = "background:#fff;color:#1f5c8b;border:1px solid #1f5c8b;border-radius:16px;padding:6px 10px;font-size:13px;cursor:pointer"; tj.onclick = j.onclick;
     top.appendChild(tb); top.appendChild(tj);
