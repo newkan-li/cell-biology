@@ -655,17 +655,18 @@
     var res = el("div", "mres"); res.style.display = "none"; box.appendChild(res);
     var cb = causeBox(cid, q.id); box.appendChild(cb);
     box._cause = cb; box._res = res;
+    box._showRedo = function (text) {
+      showQRedo(box, text, function () {
+        clearQRec(cid, "mcq", q.id);
+        resetQuestionBox(box, opts, res, cb);
+      });
+    };
     var _rec = mcqStore(cid)[q.id];
     if (_rec && _rec.last != null) {
       var _ok = String(_rec.last) === String(q.a).trim();
       Array.prototype.forEach.call(opts.children, function (b) { if (b.dataset.l === String(_rec.last)) b.classList.add(_ok ? "right" : "wrong"); });
       var _bt = (_ok ? "上次作答：✅ 正确" : "上次作答：❌ 错误") + "（你选 " + _rec.last + "）";
-      var _bar = redoBar(_bt, function () {
-        clearQRec(cid, "mcq", q.id);
-        resetQuestionBox(box, opts, res, cb);
-        _bar.remove();
-      });
-      box.appendChild(_bar);
+      box._showRedo(_bt);
     }
     return box;
   }
@@ -698,6 +699,7 @@
     }
     kpRecord(q.kp, ok);
     if (!ok) srsRate(q.id, 0); else if (srsGet(q.id)) srsRate(q.id, 2);
+    if (box._showRedo) box._showRedo((ok ? "本次作答：✅ 正确" : "本次作答：❌ 错误") + "（你选 " + chosen + "）");
   }
 
   /* ================= 判断题 ================= */
@@ -715,17 +717,18 @@
     var res = el("div", "mres"); res.style.display = "none"; box.appendChild(res);
     var cb = causeBox(cid, q.id); box.appendChild(cb);
     box._cause = cb; box._res = res;
+    box._showRedo = function (text) {
+      showQRedo(box, text, function () {
+        clearQRec(cid, "judge", q.id);
+        resetQuestionBox(box, opts, res, cb);
+      });
+    };
     var _jr = judgeStore(cid)[q.id];
     if (_jr && _jr.last != null) {
       var _jok = String(_jr.last) === String(q.a).trim();
       Array.prototype.forEach.call(opts.children, function (b) { if (b.dataset.l === String(_jr.last)) b.classList.add(_jok ? "right" : "wrong"); });
       var _jt = (_jok ? "上次作答：✅ 正确" : "上次作答：❌ 错误") + "（你选 " + _jr.last + "）";
-      var _jbar = redoBar(_jt, function () {
-        clearQRec(cid, "judge", q.id);
-        resetQuestionBox(box, opts, res, cb);
-        _jbar.remove();
-      });
-      box.appendChild(_jbar);
+      box._showRedo(_jt);
     }
     return box;
   }
@@ -753,6 +756,7 @@
     else clearWrong(cid, q.id);
     kpRecord(q.kp, ok);
     if (!ok) srsRate(q.id, 0); else if (srsGet(q.id)) srsRate(q.id, 2);
+    if (box._showRedo) box._showRedo((ok ? "本次作答：✅ 正确" : "本次作答：❌ 错误") + "（你选 " + chosen + "）");
   }
 
   /* ================= fill ================= */
@@ -771,6 +775,12 @@
     var cb = causeBox(cid, q.id); box.appendChild(cb);
     box.appendChild(hwBox(cid, q.id));
 
+    box._showRedo = function (text) {
+      showQRedo(box, text, function () {
+        clearQRec(cid, "fill", q.id);
+        resetQuestionBox(box, null, res, cb, inp);
+      });
+    };
     box._check = function () {
       var ok = fuzzyMatch(q.a, inp.value);
       var store = fillStore(cid); var rec = store[q.id] || { ok: 0, miss: 0 };
@@ -786,6 +796,7 @@
       if (ok) { clearWrong(cid, q.id); } else { addWrong(cid, { id: q.id, type: "fill", q: q.q, correct: q.a, chosen: inp.value, cause: "", ts: Date.now() }); }
       kpRecord(q.kp, ok);
       if (!ok) srsRate(q.id, 0); else if (srsGet(q.id)) srsRate(q.id, 2);
+      box._showRedo((ok ? "本次作答：✅ 正确" : "本次作答：❌ 错误") + "（你填 " + inp.value + "）");
     };
     bChk.onclick = box._check;
     bShow.onclick = function () { det.open = true; };
@@ -794,12 +805,7 @@
       var _fok = fuzzyMatch(q.a, _fr.last);
       inp.value = _fr.last; inp.classList.add(_fok ? "right" : "wrong");
       var _ft = (_fok ? "上次作答：✅ 正确" : "上次作答：❌ 错误") + "（你填 " + _fr.last + "）";
-      var _fbar = redoBar(_ft, function () {
-        clearQRec(cid, "fill", q.id);
-        resetQuestionBox(box, null, res, cb, inp);
-        _fbar.remove();
-      });
-      box.appendChild(_fbar);
+      box._showRedo(_ft);
     }
     return box;
   }
@@ -985,6 +991,15 @@
     var bClr = el("button", "", "清空输入");
     bClr.onclick = function () { if (confirm("清空已输入的答案？")) { ta.value = ""; saveText(cid, q.id, ""); } };
     tbar.appendChild(bClr);
+    var bRedo = el("button", "navbtn", "🔁 重做"); bRedo.style.width = "auto";
+    bRedo.onclick = function () {
+      ta.value = ""; saveText(cid, q.id, "");
+      det.open = false;
+      [bOk, bPart, bNo].forEach(function (x) { x.classList.remove("on"); });
+      cb.style.display = "none";
+      var st = selfStore(cid); delete st[q.id]; jset(skey(cid, "self"), st); touch(cid);
+    };
+    tbar.appendChild(bRedo);
     box.appendChild(tbar);
     var det = el("details", "sol");
     det.innerHTML = '<summary>参考答案 / 踩分点</summary><div class="ansbox">' + answerHTML + "</div>" +
@@ -1573,6 +1588,7 @@
     if (resEl) { resEl.style.display = "none"; resEl.innerHTML = ""; }
     if (cbEl) cbEl.style.display = "none";
     if (inpEl) { inpEl.value = ""; inpEl.classList.remove("right", "wrong"); }
+    var rb = box.querySelector('.redobar[data-redo="q"]'); if (rb) rb.remove();
   }
   function redoBar(text, onRedo) {
     var bar = el("div", "redobar");
@@ -1580,6 +1596,10 @@
     var b = el("button", "navbtn", "🔁 重做"); b.style.width = "auto"; b.style.margin = "0";
     b.onclick = onRedo; bar.appendChild(b);
     return bar;
+  }
+  function showQRedo(box, text, onRedo) {
+    var old = box.querySelector('.redobar[data-redo="q"]'); if (old) old.remove();
+    var bar = redoBar(text, onRedo); bar.setAttribute("data-redo", "q"); box.appendChild(bar); return bar;
   }
   function optFull(q, letter) {
     if (!q || !q.o) return letter;
