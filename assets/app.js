@@ -1147,7 +1147,31 @@
     html += '</div><p class="hint" style="margin-top:8px">点任一行可跳到该题；状态按最近一次作答统计。未做题显示“未做”。</p>';
     host.innerHTML = html;
   }
+  function pptMustRank(q) {
+    var n = 0;
+    if (q.prio === "S") n += 100; else if (q.prio === "A") n += 50;
+    if (q.req === "掌握") n += 30; else if (q.req === "理解") n += 10;
+    if (q.freq === "高频") n += 20; else if (q.freq === "常考") n += 8;
+    return n;
+  }
+  function enrichChapterTestFromPPT(ch) {
+    var t = ch && ch.chapterTest; if (!t) return;
+    ["term", "short"].forEach(function (kind) {
+      t[kind] = t[kind] || [];
+      var limit = 3, have = {}, need = Math.max(0, limit - t[kind].length);
+      t[kind].forEach(function (q) { have[q.id] = 1; });
+      var pool = (ch[kind] || []).map(function (q, i) { return { q: q, i: i }; })
+        .filter(function (x) { return x.q && x.q.id && !have[x.q.id]; })
+        .sort(function (a, b) { return pptMustRank(b.q) - pptMustRank(a.q) || a.i - b.i; });
+      pool.slice(0, need).forEach(function (x) {
+        var q = Object.assign({}, x.q);
+        if (!q.knowledge) q.knowledge = kind === "term" ? (q.def || q.term || "") : (q.a || q.q || "");
+        t[kind].push(q);
+      });
+    });
+  }
   function renderChapterTest(cid, ch) {
+    enrichChapterTestFromPPT(ch);
     var t = ch.chapterTest;
     if (!t) return null;
     var counts = { mcq: (t.mcq || []).length, judge: (t.judge || []).length, fill: (t.fill || []).length, term: (t.term || []).length, short: (t.short || []).length, calc: (t.calc || []).length };
