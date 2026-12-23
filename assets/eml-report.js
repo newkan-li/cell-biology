@@ -156,7 +156,7 @@
         var rows = d.modules || [], W = 1100, top = 110, rowH = 32, H = Math.max(420, top + Math.min(rows.length, 28) * rowH + 50);
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
         var c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
-        c.fillStyle = "#1f5c8b"; c.font = "bold 32px sans-serif"; c.fillText("今日学习统计", 36, 48);
+        c.fillStyle = "#1f5c8b"; c.font = "bold 32px sans-serif"; c.fillText(SUBJECT + " 今日学习统计", 36, 48);
         c.fillStyle = "#334"; c.font = "18px sans-serif"; c.fillText((d.site || "") + " · " + d.date + " · 记录 " + d.totals.events + " 次", 36, 78);
         if (!rows.length) { c.fillStyle = "#666"; c.font = "22px sans-serif"; c.fillText("今日暂无学习记录", 36, 150); }
         var max = Math.max.apply(null, rows.map(function (r) { return r.count; }).concat([1]));
@@ -169,7 +169,7 @@
           c.fillStyle = "#4f8fbf"; c.fillRect(560, y + 8, bw, 14);
           c.fillStyle = "#233"; c.fillText(String(r.count), 560 + bw + 8, y + 21);
         });
-        cv.toBlob(function (blob) { resolve(blob ? new File([blob], "学习统计图表-" + d.date + ".png", { type: "image/png" }) : null); }, "image/png");
+        cv.toBlob(function (blob) { resolve(blob ? new File([blob], SUBJECT + "-学习统计图表-" + d.date + ".png", { type: "image/png" }) : null); }, "image/png");
       } catch (e) { resolve(null); }
     });
   }
@@ -181,21 +181,21 @@
     var d = reportData();
     return makeChart(d).then(function (chart) {
       var json = JSON.stringify(d, null, 2);
-      var jf = new File([json], "学习做题记录-" + d.date + ".json", { type: "application/json" });
-      var text = reportText(d), html = '<!doctype html><html><body><h2>今日学习统计</h2><pre style="white-space:pre-wrap">' + text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</pre><p>图表和 JSON 做题记录见附件。</p></body></html>';
+      var jf = new File([json], SUBJECT + "-学习做题记录-" + d.date + ".json", { type: "application/json" });
+      var text = reportText(d), html = '<!doctype html><html><body><h2>' + SUBJECT + ' 今日学习统计</h2><pre style="white-space:pre-wrap">' + text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</pre><p>图表和 JSON 做题记录见附件。</p></body></html>';
       return Promise.all([fileB64(jf), fileB64(chart)]).then(function (a) {
         var jb = a[0], cb = a[1], b1 = "----=_Mix_" + Date.now(), b2 = "----=_Alt_" + Date.now();
-        var sub = "学习统计（图表+JSON） " + d.date, L = [];
+        var sub = SUBJECT + "学习统计（图表+JSON） " + d.date, L = [];
         L.push("To: " + RECIPIENTS.replace(/,/g, ", "));
         L.push("Subject: =?UTF-8?B?" + b64u(sub) + "?=");
         L.push("MIME-Version: 1.0"); L.push("X-Unsent: 1"); L.push('Content-Type: multipart/mixed; boundary="' + b1 + '"'); L.push("");
         L.push("--" + b1); L.push('Content-Type: multipart/alternative; boundary="' + b2 + '"'); L.push("");
         L.push("--" + b2); L.push("Content-Type: text/plain; charset=UTF-8"); L.push("Content-Transfer-Encoding: base64"); L.push(""); L.push(wrap(b64u(text)));
         L.push("--" + b2); L.push("Content-Type: text/html; charset=UTF-8"); L.push("Content-Transfer-Encoding: base64"); L.push(""); L.push(wrap(b64u(html))); L.push("--" + b2 + "--");
-        L.push("--" + b1); L.push('Content-Type: image/png; name="chart.png"'); L.push("Content-Transfer-Encoding: base64"); L.push('Content-Disposition: attachment; filename="study-chart-' + d.date + '.png"'); L.push(""); L.push(wrap(cb));
-        L.push("--" + b1); L.push('Content-Type: application/json; name="records.json"'); L.push("Content-Transfer-Encoding: base64"); L.push('Content-Disposition: attachment; filename="study-records-' + d.date + '.json"'); L.push(""); L.push(wrap(jb));
+        L.push("--" + b1); L.push('Content-Type: image/png; name="chart.png"'); L.push("Content-Transfer-Encoding: base64"); L.push('Content-Disposition: attachment; filename="cell-biology-chart-' + d.date + '.png"'); L.push(""); L.push(wrap(cb));
+        L.push("--" + b1); L.push('Content-Type: application/json; name="records.json"'); L.push("Content-Transfer-Encoding: base64"); L.push('Content-Disposition: attachment; filename="cell-biology-records-' + d.date + '.json"'); L.push(""); L.push(wrap(jb));
         L.push("--" + b1 + "--"); L.push("");
-        var eml = new File([L.join("\r\n") + "\r\n"], "学习统计-" + d.date + ".eml", { type: "message/rfc822" });
+        var eml = new File([L.join("\r\n") + "\r\n"], SUBJECT + "-学习统计-" + d.date + ".eml", { type: "message/rfc822" });
         download(eml);
         alert("已生成邮件草稿 .eml：已添加 X-Unsent 草稿标记；若 Outlook/Thunderbird 仍以只读方式打开，请选择“编辑为新邮件/Edit as New Message”后再发送。");
       });
@@ -208,7 +208,7 @@
     var b = document.createElement("button"); b.textContent = "📨 " + SUBJECT + " 报告(.eml)"; b.style.cssText = "background:#1f5c8b;color:#fff;border:0;border-radius:20px;padding:8px 12px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer";
     b.onclick = makeEML;
     var j = document.createElement("button"); j.textContent = "📥 JSON"; j.style.cssText = "background:#fff;color:#1f5c8b;border:1px solid #1f5c8b;border-radius:20px;padding:8px 10px;font-size:13px;cursor:pointer";
-    j.onclick = function () { var d = reportData(); download(new File([JSON.stringify(d, null, 2)], "学习做题记录-" + d.date + ".json", { type: "application/json" })); };
+    j.onclick = function () { var d = reportData(); download(new File([JSON.stringify(d, null, 2)], SUBJECT + "-学习做题记录-" + d.date + ".json", { type: "application/json" })); };
     box.appendChild(b); box.appendChild(j); document.body.appendChild(box);
     var top = document.createElement("div"); top.id = "emlReportTop";
     top.style.cssText = "margin:10px 0;padding:10px 12px;border:1px solid #cfe0f0;border-radius:10px;background:#f4f9ff;display:flex;align-items:center;gap:8px;flex-wrap:wrap";
