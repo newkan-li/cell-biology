@@ -50,7 +50,12 @@
     return "";
   }
   function chapterTitle(k) {
-    var M = window.MANIFEST || [], no = String(k).toLowerCase();
+    var no = String(k || "").toLowerCase();
+    var mm = /ch\d+[a-z]?/.exec(no), cid = mm ? mm[0] : "";
+    var C = window.CHAPTERS || {};
+    if (cid && C[cid]) return C[cid].title || C[cid].name || C[cid].id || "";
+    if (C[no]) return C[no].title || C[no].name || C[no].id || "";
+    var M = (window.MANIFEST || []).slice().sort(function (a, b) { return String(b.id || "").length - String(a.id || "").length; });
     for (var i = 0; i < M.length; i++) {
       var id = String(M[i].id || "").toLowerCase();
       if (id && no.indexOf(id) >= 0) return M[i].title || M[i].id;
@@ -72,10 +77,14 @@
   }
   function diffDetails(oldRaw, newRaw) {
     var o = parseJson(oldRaw), n = parseJson(newRaw), out = [];
-    if (o && n && typeof o === "object" && typeof n === "object" && !Array.isArray(o) && !Array.isArray(n)) {
-      Object.keys(n).forEach(function (sub) {
-        if (JSON.stringify(o[sub]) !== JSON.stringify(n[sub])) out.push({ qid: sub, old: compactVal(o[sub]), value: compactVal(n[sub]) });
-      });
+    if (n && typeof n === "object" && !Array.isArray(n)) {
+      if (o && typeof o === "object" && !Array.isArray(o)) {
+        Object.keys(n).forEach(function (sub) {
+          if (JSON.stringify(o[sub]) !== JSON.stringify(n[sub])) out.push({ qid: sub, old: compactVal(o[sub]), value: compactVal(n[sub]) });
+        });
+      } else {
+        Object.keys(n).forEach(function (sub) { out.push({ qid: sub, old: "", value: compactVal(n[sub]) }); });
+      }
       if (out.length) return out;
     }
     out.push({ qid: "", old: compactVal(o), value: compactVal(n) });
@@ -164,8 +173,28 @@
     L.push("模块统计：");
     d.modules.forEach(function (r) { L.push("- " + r.label + "：" + r.count + " 次"); });
     if (d.details && d.details.length) {
-      L.push("", "今日详细答题记录：");
-      d.details.slice(-300).forEach(function (x) { L.push(detailLine(x)); });
+      L.push("", "今日详细答题记录（同题多次作答合并显示）：");
+      var groups = {}, order = [];
+      d.details.slice(-300).forEach(function (x) {
+        var key = x.qid || (x.module + "|" + x.value);
+        if (!groups[key]) { groups[key] = { x: x, n: 0, ok: 0, bad: 0, last: "" }; order.push(key); }
+        var g = groups[key]; g.n++;
+        var v = parseJson(x.value), hasOk = v && typeof v === "object" && (typeof v.ok === "boolean" || typeof v.ok === "number");
+        if (hasOk) { if (v.ok === true || v.ok === 1) g.ok++; else g.bad++; }
+        if (v && typeof v === "object") { if (v.last != null) g.last = String(v.last); else if (v.a != null) g.last = String(v.a); }
+      });
+      order.forEach(function (key) {
+        var g = groups[key], x = g.x;
+        var chapter = x.chapter ? "[" + x.chapter + "] " : "";
+        var no = x.no ? "第" + x.no + "题" : "";
+        var qid = x.qid ? "（" + x.qid + "）" : "";
+        var kind = x.kind ? x.kind + " · " : "";
+        var text = x.text ? "：" + String(x.text).slice(0, 90) : "";
+        var res = g.n + "次作答";
+        if (g.ok + g.bad > 0) res += "（对" + g.ok + "次/错" + g.bad + "次）";
+        if (g.last) res += "，最后一次：" + g.last;
+        L.push("- " + chapter + (x.module || "") + " · " + kind + no + qid + text + "：" + res);
+      });
     }
     return L.join("\n");
   }
