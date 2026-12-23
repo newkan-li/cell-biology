@@ -7,7 +7,8 @@
   var RECIPIENTS = "1719215144@qq.com,lyhkarlisgodaurora@outlook.com";
   var origSet = Storage.prototype.setItem;
 
-  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function today() { var d = new Date(); function p(n) { return n < 10 ? "0" + n : "" + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+  function dayOf(ts) { var d = new Date(ts || Date.now()); function p(n) { return n < 10 ? "0" + n : "" + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
   function readLog() { try { return JSON.parse(localStorage.getItem(LOGKEY) || "{}") || {}; } catch (e) { return {}; } }
   function writeLog(o) { try { origSet.call(localStorage, LOGKEY, JSON.stringify(o)); } catch (e) { } }
   function isNoise(k) { return /(^__)|(hw|hand|image|img|fcans|text|autosave|backup|theme|auth|login|token|session|user|visitor|password|pref|setting|ui|font|zoom|manifest)/i.test(k); }
@@ -111,8 +112,8 @@
       total += n;
       if (!grouped[lab]) grouped[lab] = { label: lab, count: 0, last: 0 };
       grouped[lab].count += n; grouped[lab].last = Math.max(grouped[lab].last, day[k].last || 0);
-      var arr = day[k].details || [];
-      if (!arr.length) arr = [{ qid: "", old: "", value: "", ts: day[k].last || 0 }];
+      var arr = (day[k].details || []).filter(function (x) { return x && x.ts && dayOf(x.ts) === today(); });
+      if (!arr.length && day[k].last && dayOf(day[k].last) === today()) arr = [{ qid: "", old: "", value: "", ts: day[k].last }];
       arr.forEach(function (x) {
         var qid = x.qid || "";
         var info = qid && qm[qid] ? qm[qid] : null;
@@ -121,7 +122,7 @@
         details.push({
           chapter: ct, module: lab, kind: kindOf(k) || (info && info.kind) || "",
           qid: qid, no: no, text: info ? info.text : "",
-          old: x.old || "", value: x.value || "", ts: x.ts || day[k].last || 0
+          value: x.value || "", ts: x.ts
         });
       });
     });
@@ -145,7 +146,7 @@
     L.push("模块统计：");
     d.modules.forEach(function (r) { L.push("- " + r.label + "：" + r.count + " 次"); });
     if (d.details && d.details.length) {
-      L.push("", "详细题目记录：");
+      L.push("", "今日详细答题记录：");
       d.details.slice(-300).forEach(function (x) { L.push(detailLine(x)); });
     }
     return L.join("\n");
