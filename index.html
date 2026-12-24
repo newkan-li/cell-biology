@@ -71,7 +71,7 @@ body.locked{overflow:hidden}
     "data/ch08.js","data/ch09.js","data/ch10.js","data/ch11.js","data/ch12.js","data/ch13.js",
     "data/tb11.js","data/tb13.js","data/tb03.js","data/tb06.js","data/tb12.js","data/tb15.js","data/tb17.js",
     "data/glossary.js","assets/app.js"];
-  var VER = "20260926cg";
+  var VER = "20261223ppt3";
   var started = false;
   function loadAll() {
     if (started) return; started = true;
@@ -155,6 +155,17 @@ body.locked{overflow:hidden}
     <a class="navbtn" href="quest.html" style="width:auto;margin:0;background:#fff;color:#1f5c8b;border:0;font-weight:700;text-decoration:none;padding:9px 20px">开始闯关 →</a>
   </div>
 
+  <div class="statsbox" id="pptTestsBox" style="background:#f4f9ff;border-color:#cfe0f0">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div>
+        <h3 style="margin:0">📚 老师PPT章节测试（按课件分章 · 独立入口）</h3>
+        <div class="hint" style="margin-top:4px">完整复制每章「本章章节测试（老师PPT重点 · 按题型分类）」的题目、解析、做题记录与知识点掌握度；点卡片直接进入，按老师PPT逐章做题。</div>
+      </div>
+      <a class="navbtn" href="ppt-tests.html" style="width:auto;margin:0;text-decoration:none;display:inline-block">进入PPT测试总目录 →</a>
+    </div>
+    <div id="pptTests" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:10px"></div>
+  </div>
+
   <div class="cards" id="list"></div>
 
   <div class="statsbox" id="toolbox">
@@ -181,6 +192,7 @@ body.locked{overflow:hidden}
       <summary>练习与检测</summary>
       <div class="toolgrid">
         <a class="navbtn" href="exam.html">📝 模拟测验</a>
+        <a class="navbtn" href="ppt-tests.html">📚 老师PPT章节测试</a>
         <a class="navbtn" href="mock802.html">📝 802 仿真卷（10套）</a>
         <a class="navbtn" href="802.html">📋 802 真题/回忆</a>
         <a class="navbtn" href="zhenti.html">📋 历年真题</a>
