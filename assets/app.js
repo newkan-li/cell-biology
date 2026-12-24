@@ -1093,9 +1093,9 @@
   }
 
   /* ================= 每章课后习题（主观题集中栏） ================= */
-  var CELL_CTS_TYPES = [["mcq", "选择题"], ["judge", "判断题"], ["fill", "填空题"], ["term", "名词解释"], ["short", "简答题"], ["calc", "论述/推导/计算"]];
+  var CELL_CTS_TYPES = [["mcq", "选择题"], ["adv", "进阶真题（各校考研题）"], ["judge", "判断题"], ["fill", "填空题"], ["term", "名词解释"], ["short", "简答题"], ["calc", "论述/推导/计算"]];
   function cellTestStatus(cid, q, kind) {
-    if (kind === "mcq") {
+    if (kind === "mcq" || kind === "adv") {
       var r = mcqStore(cid)[q.id]; if (!r || r.last == null || r.last === "") return { done: false, ok: false };
       return { done: true, ok: String(r.last) === String(q.a || "").trim() };
     }
@@ -1444,6 +1444,7 @@
   };
   function enrichChapterTestFromPPT(ch) {
     var t = ch && ch.chapterTest; if (!t) return;
+    t.adv = (ch.jyq || []).filter(function (q) { return q && q.kind === "mcq" && q.o && q.o.length; }).map(function (q) { return Object.assign({}, q, { kind: "mcq" }); });
     var ov = CELL_EXAM_MCQ_OVERRIDE[ch.id];
     if (ov && t.mcq) t.mcq.forEach(function (q) { ov.forEach(function (r) { if (r.id === q.id) { Object.assign(q, r); q.oe = null; } }); });
     ["term", "short"].forEach(function (kind) {
@@ -1464,8 +1465,8 @@
     enrichChapterTestFromPPT(ch);
     var t = ch.chapterTest;
     if (!t) return null;
-    var counts = { mcq: (t.mcq || []).length, judge: (t.judge || []).length, fill: (t.fill || []).length, term: (t.term || []).length, short: (t.short || []).length, calc: (t.calc || []).length };
-    var total = counts.mcq + counts.judge + counts.fill + counts.term + counts.short + counts.calc;
+    var counts = { mcq: (t.mcq || []).length, adv: (t.adv || []).length, judge: (t.judge || []).length, fill: (t.fill || []).length, term: (t.term || []).length, short: (t.short || []).length, calc: (t.calc || []).length };
+    var total = counts.mcq + counts.adv + counts.judge + counts.fill + counts.term + counts.short + counts.calc;
     if (!total) return null;
     var sec = el("section", "chapter-test"); sec.id = "chapter-test";
     sec.appendChild(el("h2", "", "📝 本章章节测试（老师PPT重点 · 按题型分类）"));
@@ -1475,8 +1476,9 @@
     box.appendChild(el("summary", "", "展开本章章节测试（" + total + " 题）"));
     function ut(node) { if (node && node.id) node.id = "ut_" + node.id; return node; }
     var no = 0;
-    function hn(text) { return el("h3", "", ["一", "二", "三", "四", "五", "六"][no++] + "、" + text); }
+    function hn(text) { return el("h3", "", ["一", "二", "三", "四", "五", "六", "七"][no++] + "、" + text); }
     if (counts.mcq) { box.appendChild(hn("选择题（老师PPT逐页考点）")); t.mcq.forEach(function (q, i) { box.appendChild(ut(renderMCQ(cid, q, i + 1))); }); }
+    if (counts.adv) { box.appendChild(hn("进阶真题（各校考研题 · 提高区分度）")); t.adv.forEach(function (q, i) { box.appendChild(ut(renderMCQ(cid, q, i + 1))); }); }
     if (counts.judge) { box.appendChild(hn("判断题（老师PPT重点）")); t.judge.forEach(function (q, i) { box.appendChild(ut(renderJudge(cid, q, i + 1))); }); }
     if (counts.fill) { box.appendChild(hn("填空题（老师PPT重点）")); t.fill.forEach(function (q, i) { box.appendChild(ut(renderFill(cid, q, i + 1))); }); }
     if (counts.term) { box.appendChild(hn("名词解释（教材深度题）")); t.term.forEach(function (q, i) { box.appendChild(ut(renderSelf(cid, q, i + 1, "term"))); }); }
