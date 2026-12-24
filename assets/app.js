@@ -1326,6 +1326,7 @@
     var qmap = {};
     ["mcq", "judge", "fill", "short", "calc", "term"].forEach(function (k) {
       (ch[k] || []).forEach(function (q) { qmap[q.id] = q; });
+      if (ch.chapterTest) (ch.chapterTest[k] || []).forEach(function (q) { qmap[q.id] = q; });
     });
     if (!list.length) { d.appendChild(el("p", "empty", "暂无错题，继续加油！")); }
     list.slice().reverse().forEach(function (e) {
@@ -3718,12 +3719,17 @@
     var a = el("a", compact ? "navbtn" : "go", compact ? "开始PPT测试 →" : "进入本章PPT测试 →");
     a.href = "ppt-tests.html?ch=" + m.id;
     if (compact) a.style.cssText = "width:auto;margin:4px 0 0;text-align:center;text-decoration:none;font-size:12.5px;padding:5px 10px";
+    var wrongN = wrongList(m.id).length;
     var c = el("div", compact ? "statsbox" : "card");
     if (compact) c.style.cssText = "padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:4px";
     c.innerHTML = '<div class="row" style="display:flex;justify-content:space-between;gap:6px;align-items:baseline"><b style="font-size:14px">' + esc(m.title) + '</b><span class="pill">' + pr.total + ' 题</span></div>' +
       '<div class="topics" style="font-size:12px;color:var(--sub)">' + esc(m.sub2 || "") + '</div>' +
-      '<div style="font-size:12px;color:var(--sub)">已做 ' + pr.done + '/' + pr.total + ' ｜ 正确率 ' + (pr.rate == null ? "—" : pr.rate + "%") + ' ｜ 掌握 ' + pr.ok + ' 题</div>';
+      '<div style="font-size:12px;color:var(--sub)">已做 ' + pr.done + '/' + pr.total + ' ｜ 正确率 ' + (pr.rate == null ? "—" : pr.rate + "%") + ' ｜ 掌握 ' + pr.ok + ' 题 ｜ 错题 ' + wrongN + ' 题</div>';
     c.appendChild(a);
+    var wb = el("button", "navbtn", "📕 本章错题本（" + wrongN + "）");
+    wb.style.cssText = "width:auto;margin:2px 0 0;text-align:center;font-size:12.5px;padding:5px 10px";
+    wb.onclick = function () { openWrongDrawer(m.id, ch); };
+    c.appendChild(wb);
     return c;
   }
   function renderPptTestsSection(host) {
@@ -3743,9 +3749,16 @@
     var m = null; (window.MANIFEST || []).forEach(function (x) { if (x.id === cid) m = x; });
     if (!m) m = { id: cid, title: cid, sub2: "" };
     var head = el("div", "statsbox"); head.style.cssText = "margin-bottom:10px";
-    head.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:17px">📝 ' + esc(m.title) + ' · 老师PPT章节测试</b><div class="hint" style="margin-top:3px">' + esc(m.sub2 || "") + '｜做题记录与知识点掌握度与章节页同步</div></div><a class="navbtn" href="ppt-tests.html" style="width:auto;margin:0;text-decoration:none;display:inline-block">← 返回PPT章节列表</a></div>';
+    head.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:17px">📝 ' + esc(m.title) + ' · 老师PPT章节测试</b><div class="hint" style="margin-top:3px">' + esc(m.sub2 || "") + '｜做题记录、错题本与知识点掌握度与章节页同步</div></div><div class="navbtns" style="margin:0"><a class="navbtn" href="ppt-tests.html" style="width:auto;margin:0;text-decoration:none;display:inline-block">← 返回PPT章节列表</a></div></div>';
     host.appendChild(head);
     var ch = window.CHAPTERS[cid];
+    var wcount = wrongList(cid).length;
+    var wbar = el("div", "statsbox"); wbar.style.cssText = "margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap";
+    wbar.innerHTML = '<span><b>📕 本章错题本：</b>' + wcount + ' 题（与章节页同步，答错自动进入）</span>';
+    var wbtn = el("button", "navbtn", "打开本章错题本"); wbtn.style.cssText = "width:auto;margin:0";
+    wbtn.onclick = function () { openWrongDrawer(cid, ch); };
+    wbar.appendChild(wbtn);
+    host.appendChild(wbar);
     var sec = renderChapterTest(cid, ch);
     if (sec) {
       var d = sec.querySelector("details.test-wrap"); if (d) d.open = true;
