@@ -31,7 +31,7 @@
   var i=0;
   function next(){
     if(i>=files.length){ document.dispatchEvent(new Event("DOMContentLoaded",{bubbles:true})); return; }
-    var sc=document.createElement("script"); sc.src=files[i++]+"?v=20261225b";
+    var sc=document.createElement("script"); sc.src=files[i++]+"?v=20261225c";
     sc.onload=next; sc.onerror=next; document.body.appendChild(sc);
   }
   next();

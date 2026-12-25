@@ -639,7 +639,20 @@
     d.innerHTML = "<b>🎯 本题考查知识点（先学懂再做）：</b>" + esc(String(q.knowledge).replace(/\s+/g, " ").trim());
     return d;
   }
-  function srcTag(q) { return q && q.src ? ' <span class="src">[' + esc(q.src) + ']</span>' : ""; }
+  function qPptInfo(q) {
+    if (!q || !q.kp) return null;
+    var m = /^(ch\d+)_s(\d+)_(\d+)$/.exec(q.kp); if (!m) return null;
+    var ch = window.CHAPTERS && window.CHAPTERS[m[1]]; if (!ch) return null;
+    var slide = null;
+    (ch.modules || []).forEach(function (mm) { if (String(mm.i) === m[2]) (mm.slides || []).forEach(function (s) { if (String(s.i) === m[3]) slide = s; }); });
+    if (!slide) return null;
+    return { cid: m[1], page: slide.page, kp: q.kp, label: q.src || ("老师PPT·p" + slide.page) };
+  }
+  function srcTag(q) {
+    var info = qPptInfo(q);
+    if (info) return ' <a class="src ppt-link" href="' + esc(info.cid) + '.html#s_' + esc(info.kp) + '" title="打开对应老师PPT页 p' + esc(info.page) + '">' + esc(info.label) + '</a>';
+    return q && q.src ? ' <span class="src">[' + esc(q.src) + ']</span>' : "";
+  }
   function renderMCQ(cid, q, idx) {
     var box = el("div", "q"); box.id = "q_" + q.id;
     box.appendChild(el("p", "qq", "第 " + idx + " 题 " + diffTag("mcq") + " " + freqTag(q) + reqTag(q) + esc(q.q) + (q.mod ? '<span class="src">[' + esc(q.mod) + "]</span>" : "") + srcTag(q)));
@@ -962,11 +975,11 @@
     var box = el("div", "q"); box.id = "q_" + q.id;
     var title, answerHTML, kps = "";
     if (kind === "term") {
-      title = "名词解释 " + idx + "：" + freqTag(q) + reqTag(q) + esc(q.term);
+      title = "名词解释 " + idx + "：" + freqTag(q) + reqTag(q) + esc(q.term) + srcTag(q);
       answerHTML = "<b>标准定义：</b><br>" + esc(q.def).replace(/\n/g, "<br>");
       kps = q.kps || "";
     } else {
-      title = (kind === "short" ? "简答题 " : (kind === "calc" ? (q.subtype || "论述/推导") : "论述/推导")) + " " + idx + "：" + diffTag(kind) + " " + freqTag(q) + reqTag(q) + esc(q.q) + (q.type ? ' <span class="src">[' + esc(q.type) + "]</span>" : "") + (q.src ? ' <span class="src">[' + esc(q.src) + "]</span>" : "");
+      title = (kind === "short" ? "简答题 " : (kind === "calc" ? (q.subtype || "论述/推导") : "论述/推导")) + " " + idx + "：" + diffTag(kind) + " " + freqTag(q) + reqTag(q) + esc(q.q) + (q.type ? ' <span class="src">[' + esc(q.type) + "]</span>" : "") + srcTag(q);
       answerHTML = "<b>参考答案：</b><br>" + esc(kind === "calc" ? (q.steps || q.a) : q.a).replace(/\n/g, "<br>");
       kps = q.kps || "";
     }
