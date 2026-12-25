@@ -639,9 +639,10 @@
     d.innerHTML = "<b>🎯 本题考查知识点（先学懂再做）：</b>" + esc(String(q.knowledge).replace(/\s+/g, " ").trim());
     return d;
   }
+  function srcTag(q) { return q && q.src ? ' <span class="src">[' + esc(q.src) + ']</span>' : ""; }
   function renderMCQ(cid, q, idx) {
     var box = el("div", "q"); box.id = "q_" + q.id;
-    box.appendChild(el("p", "qq", "第 " + idx + " 题 " + diffTag("mcq") + " " + freqTag(q) + reqTag(q) + esc(q.q) + (q.mod ? '<span class="src">[' + esc(q.mod) + "]</span>" : "")));
+    box.appendChild(el("p", "qq", "第 " + idx + " 题 " + diffTag("mcq") + " " + freqTag(q) + reqTag(q) + esc(q.q) + (q.mod ? '<span class="src">[' + esc(q.mod) + "]</span>" : "") + srcTag(q)));
     var kbc0 = cellKnowledgeBlock(q); if (kbc0) box.appendChild(kbc0);
     var opts = el("div", "mcq");
     q.o.forEach(function (o) {
@@ -705,7 +706,7 @@
   /* ================= 判断题 ================= */
   function renderJudge(cid, q, idx) {
     var box = el("div", "q"); box.id = "q_" + q.id;
-    box.appendChild(el("p", "qq", "第 " + idx + " 题（判断对错） " + diffTag("judge") + " " + freqTag(q) + reqTag(q) + esc(q.q)));
+    box.appendChild(el("p", "qq", "第 " + idx + " 题（判断对错） " + diffTag("judge") + " " + freqTag(q) + reqTag(q) + esc(q.q) + srcTag(q)));
     var kbc1 = cellKnowledgeBlock(q); if (kbc1) box.appendChild(kbc1);
     var opts = el("div", "mcq");
     ["对", "错"].forEach(function (v) {
@@ -762,7 +763,7 @@
   /* ================= fill ================= */
   function renderFill(cid, q, idx) {
     var box = el("div", "q"); box.id = "q_" + q.id;
-    box.appendChild(el("p", "qq", "第 " + idx + " 题 " + diffTag("fill") + " " + freqTag(q) + reqTag(q) + esc(q.q)));
+    box.appendChild(el("p", "qq", "第 " + idx + " 题 " + diffTag("fill") + " " + freqTag(q) + reqTag(q) + esc(q.q) + srcTag(q)));
     var kbc2 = cellKnowledgeBlock(q); if (kbc2) box.appendChild(kbc2);
     var inp = el("input", "ans"); inp.placeholder = "输入答案（多个空用逗号分隔）"; box.appendChild(inp);
     var bar = el("div", "self");
