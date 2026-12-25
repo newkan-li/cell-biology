@@ -14,9 +14,9 @@ const bad=i=>i in a&&a[i]!==data[i][3];
 function updateStats(){
  const n=Object.keys(a).length,w=all.filter(bad).length;
  document.getElementById('stat').textContent='已练 '+n+'/456 · 正确率 '+(n?Math.round(100*(n-w)/n)+'%':'—');
- CHN.forEach((_,idx)=>{const ch=idx+1,arr=all.filter(i=>data[i][0]===ch),done=arr.filter(i=>i in a).length,ok=arr.filter(i=>i in a&&a[i]===data[i][3]).length,wrong=arr.filter(i=>i in a&&a[i]!==data[i][3]).length,el=document.getElementById('chstat_'+ch);if(el)el.textContent=arr.length+' 题 · 已做 '+done+' · 正确 '+ok;const wel=document.getElementById('chwrong_'+ch);if(wel)wel.textContent='错题 '+wrong;updateWrongBook(ch,arr);});
+ CHN.forEach((_,idx)=>{const ch=idx+1,arr=all.filter(i=>String(data[i][0])===String(ch)),done=arr.filter(i=>i in a).length,ok=arr.filter(i=>i in a&&a[i]===data[i][3]).length,wrong=arr.filter(i=>i in a&&a[i]!==data[i][3]).length,el=document.getElementById('chstat_'+ch);if(el)el.textContent=arr.length+' 题 · 已做 '+done+' · 正确 '+ok;const wel=document.getElementById('chwrong_'+ch);if(wel)wel.textContent='错题 '+wrong;updateWrongBook(ch,arr);});
 }
-function wrongListOf(ch){return all.filter(i=>data[i][0]===ch&&i in a&&a[i]!==data[i][3]);}
+function wrongListOf(ch){return all.filter(i=>String(data[i][0])===String(ch)&&i in a&&a[i]!==data[i][3]);}
 function wrongBookHTML(ch){
  const arr=wrongListOf(ch);
  if(!arr.length)return '<p class="hint" style="margin:6px 0">本章暂无错题。答错的题会自动出现在这里。</p>';
@@ -43,13 +43,13 @@ function redoQ(i){delete a[i];try{localStorage.setItem(key,JSON.stringify(a))}ca
 function renderChapterBody(details,ch){
  const body=details.querySelector('.chbody');if(!body)return;
  const head='<div class="wbbar"><b>📕 本章错题本</b><span id="wstat_'+ch+'"></span><button onclick="toggleWrong('+ch+')">查看本章错题本</button></div><div class="wrongbox" id="wbox_'+ch+'" style="display:none"></div>';
- body.innerHTML=head+all.filter(i=>data[i][0]===ch).map(i=>qHTML(i)).join('');
+ body.innerHTML=head+all.filter(i=>String(data[i][0])===String(ch)).map(i=>qHTML(i)).join('');
  details.dataset.loaded='1';updateWrongBook(ch);
 }
 function openChapter(details,ch){if(details.open && details.dataset.loaded!=='1')renderChapterBody(details,ch);}
 function renderChapters(){
  const host=document.getElementById('chapters');if(!host)return;
- host.innerHTML=CHN.map((name,idx)=>{const ch=idx+1,arr=all.filter(i=>data[i][0]===ch);return '<details class="chbox" data-ch="'+ch+'" ontoggle="openChapter(this,'+ch+')"><summary><b>第'+ch+'章 · '+name+'</b><span><span id="chstat_'+ch+'">'+arr.length+' 题 · 已做 0 · 正确 0</span> ｜ <span id="chwrong_'+ch+'">错题 0</span></span></summary><div class="chbody"><div class="hint">展开后加载本章题目…</div></div></details>';}).join('');
+ host.innerHTML=CHN.map((name,idx)=>{const ch=idx+1,arr=all.filter(i=>String(data[i][0])===String(ch));return '<details class="chbox" data-ch="'+ch+'" ontoggle="openChapter(this,'+ch+')"><summary><b>第'+ch+'章 · '+name+'</b><span><span id="chstat_'+ch+'">'+arr.length+' 题 · 已做 0 · 正确 0</span> ｜ <span id="chwrong_'+ch+'">错题 0</span></span></summary><div class="chbody"><div class="hint">展开后加载本章题目…</div></div></details>';}).join('');
  updateStats();
 }
 function expandAll(open){document.querySelectorAll('details.chbox').forEach(d=>{d.open=!!open;if(open)openChapter(d,+d.dataset.ch);});}
