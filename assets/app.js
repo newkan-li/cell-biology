@@ -1456,6 +1456,17 @@
       {id:"ch13_ppt_mcq_30",q:"癌基因协同作用说明（　）",o:["A. 单个即致瘤","B. 只与化学物协同","C. 与肿瘤无关","D. 需多个癌基因协同"],a:"D",e:"肿瘤发生常需多个癌基因激活和抑癌基因失活的协同作用。"}
     ]
   };
+  function sortChapterTestByPPT(t) {
+    ["mcq", "judge", "fill", "term", "short", "calc", "adv"].forEach(function (k) {
+      if (!t || !t[k]) return;
+      t[k].forEach(function (q, i) { q.__pptOrder = i; });
+      t[k].sort(function (a, b) {
+        var pa = qPptInfo(a), pb = qPptInfo(b);
+        var va = pa && pa.page ? +pa.page : 99999, vb = pb && pb.page ? +pb.page : 99999;
+        return va - vb || (a.__pptOrder - b.__pptOrder);
+      });
+    });
+  }
   function enrichChapterTestFromPPT(ch) {
     var t = ch && ch.chapterTest; if (!t) return;
     t.adv = (ch.jyq || []).filter(function (q) { return q && q.kind === "mcq" && q.o && q.o.length; }).map(function (q) { return Object.assign({}, q, { kind: "mcq" }); });
@@ -1474,6 +1485,7 @@
         t[kind].push(q);
       });
     });
+    sortChapterTestByPPT(t);
   }
   function renderChapterTest(cid, ch) {
     enrichChapterTestFromPPT(ch);
